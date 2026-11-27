@@ -399,6 +399,11 @@ all-or-nothing restore stay. No password/encryption on the file (owner's choice)
   `invalidData`, `busy`, `noSafetyBackup`), each with bn + en text.
 - **Permissions:** `INTERNET` added to the main manifest (Flutter adds it only to debug). Nothing
   else in the app uses the network.
+- **Google Cloud:** project `hisab-516008`, OAuth clients "Hisab Android" (package + debug-key SHA-1)
+  and "Hisab Web" (its ID is the `serverClientId`). Consent screen External, **In production**,
+  scope `drive.file` only, no logo, so Google needs no verification. Its home page and privacy
+  policy are static pages on GitHub Pages, branch `gh-pages` (`tanvirulislam.github.io/hisab/`).
+  No billing account.
 - **Testability:** `GoogleAccount` and `BackupStore` are interfaces; tests use `FakeGoogleAccount`
   and `FakeBackupStore` (`test/helpers/fakes.dart`). A local-only test round-trips the owner's
   real DB copy when it exists on this machine (skipped elsewhere; the data is never committed).

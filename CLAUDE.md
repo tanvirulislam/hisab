@@ -31,9 +31,11 @@ when a task changes status, a decision or a gotcha, update the relevant line in 
 - **Phase 5 (only when the owner asks):**
   - **Merged to `main` (2026-11-27), not yet checked on a device:** Google Drive
     backup/restore (D22). Brief: `docs/plans/drive-backup.md`. Code: `lib/features/backup/`.
-    Google Cloud project `hisab-516008` (clients "Hisab Android" + "Hisab Web", scope `drive.file`).
-    The consent screen is still **Testing** (only test user tanvirulcse480@gmail.com can sign in, and
-    Google expires a Testing grant after 7 days). Publishing needs a home page + privacy policy link. The release build compiles with R8 and needs no
+    Google Cloud project `hisab-516008` (clients "Hisab Android" + "Hisab Web", scope `drive.file`),
+    consent screen **In production** 2026-11-27 (no verification needed: no logo, non-sensitive
+    scope). Home page + privacy policy live on GitHub Pages from branch `gh-pages`:
+    `https://tanvirulislam.github.io/hisab/` and `/privacy.html`. Change the app's data use →
+    update that policy. The release build compiles with R8 and needs no
     extra keep rules so far (sign-in in release not yet tried on a phone).
   - PIN/biometric lock, integration tests for the §25 workflows, performance pass.
   - Real release signing (currently debug-key signed), APK + AAB.
