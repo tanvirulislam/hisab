@@ -32,6 +32,8 @@ when a task changes status, a decision or a gotcha, update the relevant line in 
     (that put a bank expense on bKash), 2026-11-29. Checked on the phone.
   - D24 a category's % (Reports, Home "Top spending") is budget use (spent ÷ budget), shown only
     for budgeted categories in a month view; Home's budget area is only the totals card, 2026-11-29.
+  - D25 History shows each active filter as a removable chip under the search bar (a Reports
+    "View transactions" filter used to hide entries silently), 2026-11-29.
 - **Phase 5 (only when the owner asks):**
   - **Merged to `main` (2026-11-27), not yet checked on a device:** Google Drive
     backup/restore (D22). Brief: `docs/plans/drive-backup.md`. Code: `lib/features/backup/`.
@@ -47,7 +49,7 @@ when a task changes status, a decision or a gotcha, update the relevant line in 
 
 ## Where to look (don't read whole files)
 - `docs/memory/`: Claude's working notes (status, how the owner wants work done). They used to live outside the repo.
-- `docs/ARCHITECTURE.md`: decisions **D1–D24** in §2.
+- `docs/ARCHITECTURE.md`: decisions **D1–D25** in §2.
   - Folder layout: §3.2. DB/ER: §4. Rule→enforcement map: §5. Navigation: §7. Tasks per phase: §8.
   - Phase notes: §11 (P2), §12 (P3), §13 (P4). Grep `### D` or `^## ` to jump.
 - `hisab_prd.md` (untracked, 1500 lines, original spec): grep `^# ` for sections.
@@ -121,7 +123,7 @@ when a task changes status, a decision or a gotcha, update the relevant line in 
 ## Commands
 ```
 dart run build_runner build -d && flutter gen-l10n   # codegen
-flutter analyze && flutter test                       # must be clean / all pass (283; 1 owner-data test skips off this machine)
+flutter analyze && flutter test                       # must be clean / all pass (284; 1 owner-data test skips off this machine)
 flutter run                                           # phone over adb; slow Gradle → run in background
 flutter build apk --release                           # only when the owner asks
 ```

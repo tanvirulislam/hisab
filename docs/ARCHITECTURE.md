@@ -447,6 +447,17 @@ all-or-nothing restore stay. No password/encryption on the file (owner's choice)
 - `CategoryAmount.percent` (`ReportMath.sharePercents`) is still computed and tested but no
   longer shown.
 
+### D25 — History shows every filter that is on, as a removable chip (2026-11-29, owner request)
+
+- The filter is one global provider (`transactionFilterProvider`), and Reports' "View
+  transactions" sets it. Later, History still showed only Grocery and hid a ৳500 gift; the only
+  sign was a small dot on the filter icon.
+- Now, while any filter is on, a row of `InputChip`s sits under the search bar (`_ActiveFilters` in
+  `history_screen.dart`): one chip per type, category, subcategory, account and date range, each
+  with a ✕ that removes only that filter (removing the category also drops its subcategory). With
+  two or more chips there is also a "Clear" button. Search text is not a chip: it is already
+  visible in the search bar.
+
 ---
 
 ## 3. Architecture Proposal
