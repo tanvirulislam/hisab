@@ -178,7 +178,14 @@ class _ReportBody extends ConsumerWidget {
             selected: {breakdownType},
             onSelectionChanged: (s) => onBreakdownType(s.first),
           ),
-          child: CategoryBreakdown(range: range, type: breakdownType),
+          subtitle: breakdownType == CategoryType.expense && period == ReportPeriod.month
+              ? l.categoryBudgetHint
+              : null,
+          child: CategoryBreakdown(
+            range: range,
+            type: breakdownType,
+            budgetMonth: period == ReportPeriod.month ? ref.watch(monthCycleProvider).keyOf(range.start) : null,
+          ),
         ),
         if (period == ReportPeriod.day) ...[gap, _DayTransactions(date: range.start)],
       ],

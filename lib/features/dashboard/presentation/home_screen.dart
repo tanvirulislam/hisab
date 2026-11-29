@@ -23,6 +23,7 @@ import '../../reports/presentation/widgets/report_sections.dart';
 import '../../loans/presentation/loan_providers.dart';
 import '../../loans/presentation/loans_screen.dart';
 import '../../settings/presentation/app_formats.dart';
+import '../../settings/presentation/settings_providers.dart';
 import '../../transactions/presentation/entry_form_screen.dart';
 import '../../transactions/presentation/transaction_providers.dart';
 import '../../transactions/presentation/widgets/transaction_tile.dart';
@@ -401,16 +402,20 @@ class _MonthOverview extends ConsumerWidget {
     return SectionCard(
       title: l.topCategories,
       trailing: TextButton(onPressed: () => context.go(Routes.reports), child: Text(l.openReports)),
-      // Not budget use (that is the budget card above): share of the month's spending.
-      subtitle: l.topCategoriesHint,
-      child: CategoryBreakdown(range: range, type: CategoryType.expense, limit: 5),
+      subtitle: l.categoryBudgetHint,
+      child: CategoryBreakdown(
+        range: range,
+        type: CategoryType.expense,
+        limit: 5,
+        budgetMonth: ref.watch(monthCycleProvider).keyOf(range.start),
+      ),
     );
   }
 }
 
-/// Remaining budget for this month and the three most used budgets
-/// (§5.1 Remaining Budget, §5.2 budget utilization summary). Until a budget
-/// is set, only a one-line prompt is shown.
+/// Remaining budget for this month (§5.1). Per-category use is shown in the
+/// category rows of Top spending and Reports (D24). Until a budget is set,
+/// only a one-line prompt is shown.
 class _BudgetSummary extends ConsumerWidget {
   const _BudgetSummary();
 
@@ -434,24 +439,10 @@ class _BudgetSummary extends ConsumerWidget {
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          BudgetTotalsCard(
-            totals: BudgetTotals(statuses),
-            title: l.budgetRemainingThisMonth,
-            trailing: TextButton(onPressed: () => context.push(Routes.budgets), child: Text(l.seeAll)),
-          ),
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final (i, s) in statuses.take(3).indexed)
-                  BudgetTile(status: s, index: i, onTap: () => context.push(Routes.budgets)),
-              ],
-            ),
-          ),
-        ],
+      child: BudgetTotalsCard(
+        totals: BudgetTotals(statuses),
+        title: l.budgetRemainingThisMonth,
+        trailing: TextButton(onPressed: () => context.push(Routes.budgets), child: Text(l.seeAll)),
       ),
     );
   }

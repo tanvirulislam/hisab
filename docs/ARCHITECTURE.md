@@ -432,6 +432,21 @@ all-or-nothing restore stay. No password/encryption on the file (owner's choice)
 - Not done: a user-chosen "default account" setting. There is no reorder UI yet, so the first
   account is the oldest one. Add a setting only if the owner asks.
 
+### D24 — A category's % is its budget use, never its share of spending (2026-11-29, owner request)
+
+- Home showed Grocery at 39% (budget use, ৳2,585 of ৳6,500) while Reports showed 28% (share of
+  the month's ৳9,300 spending). Two meanings for one "%" confused the owner.
+- Home's budget area is now only the "Budget left this month" totals card. The three
+  per-budget tiles under it are gone (the Budgets screen still has them all).
+- Category rows (`CategoryAmountRow`, used by Reports "By category" and Home "Top spending") show
+  the bar and % only for a category with a budget in that month: `BudgetStatus.percent` (spent ÷
+  budget, rounded down) with the budget level colour. Categories without a budget show only their
+  amount. `CategoryBreakdown.budgetMonth` (a `MonthCycle` key, D15) turns this on; Reports passes
+  it only in the month view and the Expense tab, because a monthly budget does not fit a day or a
+  week. Subcategory drill-down and Income show amounts only. The donut still shows shares by size.
+- `CategoryAmount.percent` (`ReportMath.sharePercents`) is still computed and tested but no
+  longer shown.
+
 ---
 
 ## 3. Architecture Proposal

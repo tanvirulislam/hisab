@@ -55,7 +55,25 @@ void main() {
     await tester.tap(find.byType(AppNavItem).at(0));
     await settle(tester);
     expect(find.text('এই মাসে বাকি বাজেট'), findsOneWidget);
-    expect(find.byType(BudgetTile), findsOneWidget);
+    // D24: no per-budget tiles on Home; a category row's % is its budget use,
+    // not its share of the month's spending (350 of 930 would be 37%).
+    expect(find.byType(BudgetTile), findsNothing);
+    await scrollTo(tester, find.text('এই মাসে সবচেয়ে বেশি খরচ'));
+    expect(find.text('৮৭%'), findsOneWidget);
+    expect(find.text('৩৭%'), findsNothing);
+
+    // Reports, month view: the same budget use. Day view: no monthly budget %.
+    await tester.tap(find.text('রিপোর্ট').last);
+    await settle(tester);
+    await scrollTo(tester, find.text('বাজার ও মুদি'));
+    expect(find.text('৮৭%'), findsOneWidget);
+    expect(find.text('৩৭%'), findsNothing);
+    await tester.drag(find.byType(ListView).first, const Offset(0, 3000)); // back to the top
+    await settle(tester);
+    await tester.tap(find.text('দিন'));
+    await settle(tester);
+    await scrollTo(tester, find.text('বাজার ও মুদি'));
+    expect(find.text('৮৭%'), findsNothing);
     // The same alert is not repeated.
     expect(notifications.shown, hasLength(1));
   });

@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-Hisab is a Flutter expense manager built phase by phase from the PRD (§26 roadmap). The public repo is https://github.com/tanvirulislam/hisab (branch main). docs/ARCHITECTURE.md is the approved design (D1–D23).
+Hisab is a Flutter expense manager built phase by phase from the PRD (§26 roadmap). The public repo is https://github.com/tanvirulislam/hisab (branch main). docs/ARCHITECTURE.md is the approved design (D1–D24).
 
 - Phase 1 (Foundation) was done and pushed on 2026-11-21.
 - Phase 2 (Transactions) was done on 2026-11-21. Its decisions are in ARCHITECTURE.md §11.

@@ -10,6 +10,9 @@ import '../../../../core/widgets/category_avatar.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../budgets/domain/budget.dart';
+import '../../../budgets/presentation/budget_providers.dart';
+import '../../../budgets/presentation/widgets/budget_widgets.dart';
 import '../../../categories/domain/category.dart';
 import '../../../settings/presentation/app_formats.dart';
 import '../../../transactions/domain/history_filter.dart';
@@ -127,13 +130,25 @@ class ComparisonText extends ConsumerWidget {
   }
 }
 
-/// Category breakdown: donut + rows with share bars. Tapping an expense
-/// category opens its subcategory breakdown (§11.4).
+/// Category breakdown: donut + rows. A row's % is how much of that
+/// category's budget is spent (D24), shown only when [budgetMonth] is given
+/// and the category has a budget that month. Tapping an expense category
+/// opens its subcategory breakdown (§11.4).
 class CategoryBreakdown extends ConsumerWidget {
-  const CategoryBreakdown({super.key, required this.range, required this.type, this.limit});
+  const CategoryBreakdown({
+    super.key,
+    required this.range,
+    required this.type,
+    this.limit,
+    this.budgetMonth,
+  });
 
   final DateRange range;
   final CategoryType type;
+
+  /// Key of the month cycle (D15) whose budgets the rows are measured
+  /// against. Null for a day or a week: a monthly budget does not apply.
+  final LocalDate? budgetMonth;
 
   /// Show only the largest N rows (dashboard).
   final int? limit;
@@ -142,6 +157,12 @@ class CategoryBreakdown extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final rowsAsync = ref.watch(categoryExpenseProvider(range, type));
+    final month = type == CategoryType.expense ? budgetMonth : null;
+    final budgets = {
+      if (month != null)
+        for (final s in ref.watch(budgetStatusesProvider(month)).value ?? const <BudgetStatus>[])
+          s.category.id: s,
+    };
     return rowsAsync.when(
       skipLoadingOnReload: true,
       loading: () => const SizedBox(height: 120, child: LoadingState()),
@@ -164,6 +185,7 @@ class CategoryBreakdown extends ConsumerWidget {
             for (final r in shown)
               CategoryAmountRow(
                 row: r,
+                budget: budgets[r.category?.id],
                 onTap: type == CategoryType.expense && r.category != null
                     ? () => showCategoryDrillDown(context, range: range, category: r.category!)
                     : null,
@@ -176,9 +198,13 @@ class CategoryBreakdown extends ConsumerWidget {
 }
 
 class CategoryAmountRow extends ConsumerWidget {
-  const CategoryAmountRow({super.key, required this.row, this.onTap});
+  const CategoryAmountRow({super.key, required this.row, this.budget, this.onTap});
 
   final CategoryAmount row;
+
+  /// The category's budget for the period. Without one the row shows only
+  /// the amount: no bar and no %.
+  final BudgetStatus? budget;
   final VoidCallback? onTap;
 
   @override
@@ -210,28 +236,26 @@ class CategoryAmountRow extends ConsumerWidget {
                       Text(f.money.format(row.amount), style: const TextStyle(fontWeight: FontWeight.w600)),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: row.percent / 100,
-                            minHeight: 6,
-                            color: color,
-                            backgroundColor: color.withValues(alpha: 0.12),
+                  if (budget case final b?) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: BudgetProgressBar(
+                            percent: b.percent,
+                            color: budgetLevelColor(context, b.level),
+                            height: 6,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 40,
-                        child: Text('${f.integer(row.percent)}%',
-                            textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelSmall),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 40,
+                          child: Text('${f.integer(b.percent)}%',
+                              textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelSmall),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
