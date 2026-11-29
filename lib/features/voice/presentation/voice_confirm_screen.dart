@@ -14,6 +14,7 @@ import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/error_messages.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/l10n.dart';
+import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_providers.dart';
 import '../../categories/domain/category.dart';
 import '../../categories/presentation/category_providers.dart';
@@ -237,8 +238,7 @@ class _AccountPicker extends ConsumerWidget {
     final l = context.l10n;
     final accounts = ref.watch(workspaceAccountsProvider(workspaceId)).value;
     if (accounts != null && accounts.isNotEmpty && !accounts.any((a) => a.account.id == selectedId)) {
-      final last = ref.read(entryDefaultsProvider).lastAccountFor(workspaceId);
-      final id = accounts.where((a) => a.account.id == last).firstOrNull?.account.id ?? accounts.first.account.id;
+      final id = defaultEntryAccountId([for (final a in accounts) a.account])!;
       WidgetsBinding.instance.addPostFrameCallback((_) => onSelected(id));
     }
     return Column(

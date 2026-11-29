@@ -1,10 +1,7 @@
-import 'dart:convert';
-
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/providers.dart';
-import '../../../core/services/local_prefs.dart';
 import '../../workspaces/domain/workspace.dart';
 import '../../workspaces/presentation/workspace_providers.dart';
 import '../data/drift_transaction_repository.dart';
@@ -98,42 +95,22 @@ Stream<List<RecentTemplate>> recentTemplates(Ref ref, String workspaceId) =>
 
 // ----------------------------------------------------------- entry defaults
 
-/// Remembers the last account used, so the entry form opens ready to save
-/// (§8.1). Device-local (D10).
+/// Defaults for a new entry. The account default is `defaultEntryAccountId`
+/// (D23); the last account used is deliberately not remembered.
 class EntryDefaults {
-  EntryDefaults(this._prefs);
-
-  final LocalPrefs _prefs;
-
-  Map<String, String> get _lastAccounts {
-    final raw = _prefs.getString(LocalPrefKeys.lastAccountId);
-    if (raw == null) return {};
-    try {
-      return (jsonDecode(raw) as Map<String, dynamic>).cast<String, String>();
-    } on Object {
-      return {};
-    }
-  }
-
-  String? lastAccountFor(String workspaceId) => _lastAccounts[workspaceId];
+  const EntryDefaults();
 
   /// Workspace for a new entry: the single Personal workspace (D14).
   String? defaultWorkspaceId(List<Workspace> workspaces) => workspaces.firstOrNull?.id;
-
-  Future<void> remember({required String workspaceId, required String accountId}) async {
-    final map = _lastAccounts..[workspaceId] = accountId;
-    await _prefs.setString(LocalPrefKeys.lastAccountId, jsonEncode(map));
-  }
 }
 
 @Riverpod(keepAlive: true)
-EntryDefaults entryDefaults(Ref ref) => EntryDefaults(ref.watch(localPrefsProvider));
+EntryDefaults entryDefaults(Ref ref) => const EntryDefaults();
 
 // ----------------------------------------------------------------- commands
 
 /// Write commands for the entry, refund and delete flows. Validation lives
-/// in the repository. This guards against double submission (§21) and
-/// remembers the last-used defaults.
+/// in the repository. This guards against double submission (§21).
 @riverpod
 class AddTransaction extends _$AddTransaction {
   @override
@@ -160,16 +137,12 @@ class AddTransaction extends _$AddTransaction {
     } else {
       await repo.updateEntry(editId, draft);
     }
-    await ref.read(entryDefaultsProvider).remember(
-        workspaceId: draft.workspaceId, accountId: draft.accountId);
   });
 
   /// Saves several entries at once, all or nothing (voice entry, §9.1).
   Future<bool> saveEntries(List<EntryDraft> drafts) => _run(() async {
     if (drafts.isEmpty) return;
     await ref.read(transactionRepositoryProvider).createEntries(drafts);
-    await ref.read(entryDefaultsProvider).remember(
-        workspaceId: drafts.last.workspaceId, accountId: drafts.last.accountId);
   });
 
   Future<bool> saveTransfer(TransferDraft draft, {String? groupId}) => _run(() async {

@@ -18,7 +18,7 @@ need review, because changing them after real data exists means a migration.
 | R3 | Categories | Seeded defaults with subcategories (§7.1), CRUD, icon/color, safe delete/reassign, fallback "Others" (§7.2) | 1 (seed) / 2 (CRUD UI) |
 | R4 | Accounts | Cash/Bank/bKash/Nagad/Other, opening balance, derived current balance, active flag, per-workspace (§13) | 1 (seed) / 2 |
 | R5 | Transactions | Income, expense, transfer (incl. cross-workspace), refund workflow; CRUD, duplicate/repeat, validation (§6, §23) | 2 |
-| R6 | Quick entry | Amount-first form, icon category grid, last-used account, today default, recent/repeat (§8) | 2 |
+| R6 | Quick entry | Amount-first form, icon category grid, first account (D23), today default, recent/repeat (§8) | 2 |
 | R7 | History | Date-grouped list, filters (scope/type/category/subcategory/account/date range), search, pagination (§10, §24) | 2 |
 | R8 | Dashboard | Balance, month income/expense, remaining budget, today's spend, daily chart, quick actions, recent, budget summary (§5) | 3 |
 | R9 | Reports | Daily / weekly / monthly / category; Personal/Family/Combined; fl_chart charts; previous-month comparison (§11) | 3 |
@@ -137,8 +137,8 @@ At the database level, `transactions.type` takes one of five values:
 ### D10 — Settings storage
 - Settings that should be backed up (language, theme, digit style, reminder time, budget thresholds)
   live in the `app_settings` table, so a backup is one self-contained file.
-- `shared_preferences` holds only per-device conveniences: last-used account and workspace, and the
-  last tab.
+- `shared_preferences` holds only per-device conveniences, such as the last tab. (The last-used
+  account was one until D23.)
 - `flutter_secure_storage` holds the hash of the app PIN.
 
 ### D11 — Recurring transactions cannot duplicate
@@ -407,6 +407,20 @@ all-or-nothing restore stay. No password/encryption on the file (owner's choice)
 - **Testability:** `GoogleAccount` and `BackupStore` are interfaces; tests use `FakeGoogleAccount`
   and `FakeBackupStore` (`test/helpers/fakes.dart`). A local-only test round-trips the owner's
   real DB copy when it exists on this machine (skipped elsewhere; the data is never committed).
+
+### D23 — New transactions start on the first account, not the last one used (2026-11-29, owner request)
+
+- The entry form used to open on the account of the last saved entry (D10, §8.1). One bKash entry
+  made the next ones default to bKash as well; the owner saved a ৳2,020 bank expense on bKash
+  without noticing, and bKash showed a negative balance.
+- Now a new entry (form and voice) always starts on `defaultEntryAccountId` in
+  `features/accounts/domain/account.dart`: the first active account in list order (`sort_order`,
+  then creation), skipping `savings` accounts unless there is nothing else. For the owner that is
+  "Salary". A transfer starts from that account too. Editing an entry keeps its own account.
+- Nothing is remembered any more: `EntryDefaults` lost `lastAccountFor`/`remember`. The old
+  `last_account_id` LocalPrefs key is no longer read (restore still clears it; harmless).
+- Not done: a user-chosen "default account" setting. There is no reorder UI yet, so the first
+  account is the oldest one. Add a setting only if the owner asks.
 
 ---
 

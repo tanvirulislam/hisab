@@ -10,6 +10,7 @@ import '../../../core/widgets/error_messages.dart';
 import '../../../core/widgets/save_morph_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/l10n.dart';
+import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_providers.dart';
 import '../../categories/domain/category.dart';
 import '../../categories/presentation/category_providers.dart';
@@ -358,13 +359,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
 
     // Default / repair the account choice once accounts are known.
     if (accounts != null && !accounts.any((a) => a.account.id == _accountId)) {
-      final last = ref.read(entryDefaultsProvider).lastAccountFor(wsId);
-      final match = accounts.where((a) => a.account.id == last);
-      _accountId = match.isNotEmpty
-          ? match.first.account.id
-          : accounts.isNotEmpty
-              ? accounts.first.account.id
-              : null;
+      _accountId = defaultEntryAccountId([for (final a in accounts) a.account]);
     }
     final selectedNode = nodes?.where((n) => n.category.id == _categoryId).firstOrNull;
     final templates = recent?.where((t) => t.type.categoryType == type).toList() ?? const [];

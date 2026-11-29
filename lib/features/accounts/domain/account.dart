@@ -45,3 +45,10 @@ abstract class AccountBalance with _$AccountBalance {
     required Money balance,
   }) = _AccountBalance;
 }
+
+/// The account a new transaction starts on (D23): the first account in list
+/// order that is not a savings account, else the first account. The last
+/// account used is not remembered, so a one-off bKash entry cannot make the
+/// next ones land on bKash too.
+String? defaultEntryAccountId(Iterable<Account> active) =>
+    (active.where((a) => a.type != AccountType.savings).firstOrNull ?? active.firstOrNull)?.id;
