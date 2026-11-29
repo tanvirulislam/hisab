@@ -30,10 +30,10 @@ void main() {
   setUp(() async {
     clock = FixedClock(testNow);
     db = await openTestDb(clock: clock);
-    google = FakeGoogleAccount(signedInEmail: 'owner@example.com');
+    google = FakeGoogleAccount();
     store = FakeBackupStore();
     safety = tempSafetyBackups();
-    prefs = InMemoryLocalPrefs({LocalPrefKeys.backupSignedIn: '1'});
+    prefs = InMemoryLocalPrefs({LocalPrefKeys.backupAccount: 'owner@example.com'});
     notices = RecordingNotifications();
     c = ProviderContainer(overrides: [
       appDatabaseProvider.overrideWithValue(db),
@@ -88,28 +88,59 @@ void main() {
     expect(store.uploads, 2);
   });
 
-  test('auto backup stays silent without sign-in or user data', () async {
-    google.signedInEmail = null;
+  test('app start shows no Google UI and knows the account from the device', () async {
+    await seedEverything(db);
+    await ctrl().start();
+    expect(c.read(backupControllerProvider).email, 'owner@example.com');
+    await ctrl().autoBackupIfDue();
+    expect(store.uploads, 1);
+    expect(google.prompts, 0);
+  });
+
+  test('auto backup without permission stays silent and asks only on Back up now', () async {
+    google.silentOk = false;
+    store.account = google;
     await seedEverything(db);
     await ctrl().autoBackupIfDue();
     expect(store.uploads, 0);
+    expect(google.prompts, 0);
+    final s = c.read(backupControllerProvider);
+    expect(s.lastErrorCode, BackupError.needsPermission);
+    expect(s.signedIn, isTrue, reason: 'stays signed in');
+
+    await ctrl().backupNow();
+    expect(google.prompts, 1);
+    expect(store.uploads, 1);
+    expect(c.read(backupControllerProvider).lastErrorCode, isNull);
   });
 
-  test('no silent sign-in for someone who never signed in here', () async {
-    await prefs.setString(LocalPrefKeys.backupSignedIn, '');
+  test('auto backup does nothing for someone who never signed in here', () async {
+    await prefs.setString(LocalPrefKeys.backupAccount, '');
+    c.invalidate(backupControllerProvider);
     await seedEverything(db);
     await ctrl().autoBackupIfDue();
     expect(c.read(backupControllerProvider).email, isNull);
     expect(store.uploads, 0);
+    expect(google.prompts, 0);
   });
 
-  test('sign in remembers it; sign out forgets it', () async {
-    await prefs.setString(LocalPrefKeys.backupSignedIn, '');
-    google.signedInEmail = null;
+  test('Back up now signs in first when there is no account', () async {
+    await prefs.setString(LocalPrefKeys.backupAccount, '');
+    c.invalidate(backupControllerProvider);
+    await seedEverything(db);
+    await ctrl().backupNow();
+    expect(google.prompts, 1);
+    expect(store.uploads, 1);
+    expect(prefs.getString(LocalPrefKeys.backupAccount), 'owner@example.com');
+  });
+
+  test('sign in remembers the email; sign out forgets it', () async {
+    await prefs.setString(LocalPrefKeys.backupAccount, '');
+    c.invalidate(backupControllerProvider);
     await ctrl().signIn();
-    expect(prefs.getString(LocalPrefKeys.backupSignedIn), '1');
+    expect(prefs.getString(LocalPrefKeys.backupAccount), 'owner@example.com');
     await ctrl().signOut();
-    expect(prefs.getString(LocalPrefKeys.backupSignedIn), '');
+    expect(prefs.getString(LocalPrefKeys.backupAccount), '');
     expect(c.read(backupControllerProvider).signedIn, isFalse);
   });
 

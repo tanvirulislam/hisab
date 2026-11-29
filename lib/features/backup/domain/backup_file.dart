@@ -10,6 +10,11 @@ import '../../../core/errors/app_exception.dart';
 abstract final class BackupError {
   static const notConfigured = 'backup.not_configured';
   static const notSignedIn = 'backup.not_signed_in';
+
+  /// Drive permission can't be had without Google's screens (the automatic
+  /// backup never shows them); a backup the user starts asks for it.
+  static const needsPermission = 'backup.needs_permission';
+
   static const signInCancelled = 'backup.sign_in_cancelled';
   static const signInFailed = 'backup.sign_in_failed';
   static const network = 'backup.network';

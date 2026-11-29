@@ -357,6 +357,7 @@
   "timeJustNow": "এইমাত্র",
   "errBackupNotConfigured": "Backup এখনও চালু করা হয়নি (Google client ID বসানো নেই)",
   "errBackupNotSignedIn": "Google-এ আবার login করুন",
+  "errBackupNeedsPermission": "Google-এর অনুমতি লাগবে। একবার \"এখনই backup নিন\" চাপুন",
   "errBackupSignInCancelled": "Login বাতিল হয়েছে",
   "errBackupSignInFailed": "Google login হয়নি। পরে আবার চেষ্টা করুন",
   "errBackupNetwork": "ইন্টারনেট নেই",

@@ -83,7 +83,7 @@ void main() {
       code(drive.DetailedApiRequestError(403, "The user's Drive storage quota has been exceeded.")),
       BackupError.driveQuota,
     );
-    expect(code(drive.DetailedApiRequestError(401, 'expired')), BackupError.notSignedIn);
+    expect(code(drive.DetailedApiRequestError(401, 'expired')), BackupError.needsPermission);
     expect(code(drive.DetailedApiRequestError(500, 'oops')), BackupError.driveError);
   });
 }

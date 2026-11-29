@@ -614,6 +614,7 @@
   "timeJustNow": "just now",
   "errBackupNotConfigured": "Backup is not set up yet (no Google client ID)",
   "errBackupNotSignedIn": "Sign in to Google again",
+  "errBackupNeedsPermission": "Google needs your OK. Tap \"Back up now\" once",
   "errBackupSignInCancelled": "Sign-in was cancelled",
   "errBackupSignInFailed": "Google sign-in failed. Try again later",
   "errBackupNetwork": "No internet",

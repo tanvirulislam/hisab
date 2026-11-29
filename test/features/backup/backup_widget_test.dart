@@ -114,8 +114,7 @@ void main() {
       await pumpHisab(
         tester,
         language: lang,
-        google: FakeGoogleAccount(signedInEmail: 'owner@example.com'),
-        prefs: InMemoryLocalPrefs({LocalPrefKeys.backupSignedIn: '1'}),
+        prefs: InMemoryLocalPrefs({LocalPrefKeys.backupAccount: 'owner@example.com'}),
         backupStore: store,
         seed: seedEverything,
       );

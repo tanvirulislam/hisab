@@ -106,6 +106,10 @@ when a task changes status, a decision or a gotcha, update the relevant line in 
     real release key, add its SHA-1 there too, or sign-in fails with a configuration error.
   - Scope is `drive.file`: the app sees only files it created. A backup copied into the folder by
     hand is invisible to it, and only files with the `hisab_format` appProperty are listed/deleted.
+  - Google UI (account sheet, permission screen) only on sign-in, "Back up now" and "Restore from
+    Drive". Start-up and auto backup take the email from LocalPrefs and ask for a token with
+    prompting off. Don't bring back `attemptLightweightAuthentication`: it flashes a sign-in sheet
+    on every app start.
   - Restore writes with raw SQL, so it calls `notifyUpdates` for every table; keep that or the
     screens show stale data.
   - Widget tests get `FakeGoogleAccount`/`FakeBackupStore`/temp safety folder from `pumpHisab`.
@@ -115,7 +119,7 @@ when a task changes status, a decision or a gotcha, update the relevant line in 
 ## Commands
 ```
 dart run build_runner build -d && flutter gen-l10n   # codegen
-flutter analyze && flutter test                       # must be clean / all pass (281; 1 owner-data test skips off this machine)
+flutter analyze && flutter test                       # must be clean / all pass (283; 1 owner-data test skips off this machine)
 flutter run                                           # phone over adb; slow Gradle → run in background
 flutter build apk --release                           # only when the owner asks
 ```

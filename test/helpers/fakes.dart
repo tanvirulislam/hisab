@@ -92,37 +92,57 @@ class ScriptedSpeech implements SpeechInput {
 
 /// A Google account that signs in without any platform UI.
 class FakeGoogleAccount implements GoogleAccount {
-  FakeGoogleAccount({this.signedInEmail, this.signInEmail = 'owner@example.com', this.signInError});
+  FakeGoogleAccount({this.signInEmail = 'owner@example.com', this.signInError, this.silentOk = true});
 
-  /// Who is signed in silently (a previous session), or null.
-  String? signedInEmail;
   String signInEmail;
 
   /// Code thrown by [signIn], if any.
   String? signInError;
+
+  /// Whether a Drive token can be had without UI (permission given before).
+  bool silentOk;
+
+  /// How many times Google's UI would have shown (sign-in or permission).
+  int prompts = 0;
   String? _email;
 
   @override
   String? get email => _email;
 
   @override
-  Future<String?> signInSilently() async => _email = signedInEmail;
+  void remember(String? email) => _email = (email == null || email.isEmpty) ? null : email;
 
   @override
   Future<String> signIn() async {
+    prompts++;
     if (signInError != null) throw BackupException(signInError!);
-    signedInEmail = signInEmail;
+    silentOk = true;
     return _email = signInEmail;
   }
 
   @override
-  Future<void> signOut() async => _email = signedInEmail = null;
+  Future<String> ensureAuthorized() async {
+    final email = _email;
+    if (email == null) return signIn();
+    if (!silentOk) {
+      prompts++;
+      silentOk = true;
+    }
+    return email;
+  }
 
   @override
-  Future<http.Client> authClient({bool interactive = false}) async {
+  Future<void> signOut() async => _email = null;
+
+  @override
+  Future<http.Client> authClient() async {
     if (_email == null) throw const BackupException(BackupError.notSignedIn);
+    if (!silentOk) throw const BackupException(BackupError.needsPermission);
     return http.Client();
   }
+
+  @override
+  Future<void> forgetToken() async {}
 }
 
 /// Drive in memory. [foreign] files were not made by the app (no
@@ -135,21 +155,25 @@ class FakeBackupStore implements BackupStore {
   String? failWith;
   int uploads = 0;
 
-  void _maybeFail() {
+  /// When set, every call first needs a token from it, like Drive does.
+  GoogleAccount? account;
+
+  Future<void> _maybeFail() async {
     if (failWith != null) throw BackupException(failWith!);
+    (await account?.authClient())?.close();
   }
 
   void addForeign(String id) => foreign.add(id);
 
   @override
   Future<List<RemoteBackup>> list() async {
-    _maybeFail();
+    await _maybeFail();
     return files.values.map((f) => f.meta).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
   @override
   Future<RemoteBackup> upload(EncodedBackup backup, {required int transactionCount}) async {
-    _maybeFail();
+    await _maybeFail();
     uploads++;
     final id = 'file-$uploads';
     final meta = RemoteBackup(
@@ -178,13 +202,13 @@ class FakeBackupStore implements BackupStore {
 
   @override
   Future<Uint8List> download(String id) async {
-    _maybeFail();
+    await _maybeFail();
     return files[id]!.bytes;
   }
 
   @override
   Future<int> deleteOld({int keep = BackupRetention.keepOnDrive}) async {
-    _maybeFail();
+    await _maybeFail();
     final old = BackupRetention.toDelete(await list(), (b) => b.createdAt, keep: keep);
     for (final b in old) {
       files.remove(b.id);

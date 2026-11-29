@@ -41,6 +41,18 @@ class DriveBackupStore implements BackupStore {
   static const _fields = 'id,name,createdTime,size,appProperties';
 
   Future<T> _call<T>(Future<T> Function(drive.DriveApi api) body) async {
+    try {
+      return await _once(body);
+    } on BackupException catch (e) {
+      if (e.code != BackupError.needsPermission) rethrow;
+      // Drive refused the token (401). Google may have handed out one that
+      // just expired: drop it and try once more with a fresh one.
+      await _account.forgetToken();
+      return _once(body);
+    }
+  }
+
+  Future<T> _once<T>(Future<T> Function(drive.DriveApi api) body) async {
     final client = await _account.authClient();
     try {
       return await body(drive.DriveApi(client)).timeout(timeout);
@@ -68,7 +80,7 @@ class DriveBackupStore implements BackupStore {
       if (reasons.contains('storageQuotaExceeded') || storageFull) {
         return BackupException(BackupError.driveQuota, '$e');
       }
-      if (e.status == 401) return BackupException(BackupError.notSignedIn, '$e');
+      if (e.status == 401) return BackupException(BackupError.needsPermission, '$e');
     }
     return BackupException(BackupError.driveError, '$e');
   }

@@ -348,10 +348,18 @@ Replaces the "where it is saved" part of D13 (SAF/share): backups go **only to t
 Drive**, so a lost phone or a factory reset cannot lose the data. D13's file format and validated,
 all-or-nothing restore stay. No password/encryption on the file (owner's choice). Not Firebase.
 
-- **Auth:** `google_sign_in` 7.x. `GoogleSignIn.instance.initialize(serverClientId:)` once, then
-  `attemptLightweightAuthentication()` (silent, never UI) or `authenticate()` +
-  `authorizationClient.authorizeScopes([DriveApi.driveFileScope])` from the Sign-in button. The
-  authorization becomes an HTTP client through `extension_google_sign_in_as_googleapis_auth`,
+- **Auth:** `google_sign_in` 7.x. `GoogleSignIn.instance.initialize(serverClientId:)` once;
+  `authenticate()` + `authorizationClient.authorizeScopes([DriveApi.driveFileScope])` from the
+  Sign-in button. **Google UI shows only when the user taps sign-in, "Back up now" or "Restore from
+  Drive"** (owner's request, 2026-11-28). The signed-in email is kept in LocalPrefs
+  (`backup_account`), so app start and the Backup screen never sign in. `attemptLightweightAuthentication`
+  is not used: on Android it flashes the Credential Manager "Signing in as…" sheet. Instead a Drive
+  token is asked for by email with prompting off (`GoogleSignInPlatform.clientAuthorizationTokensForScopes`,
+  `promptIfUnauthorized: false`, hence the direct `google_sign_in_platform_interface` dependency),
+  which never shows UI and returns null when UI would be needed (→ `needsPermission`). A backup or
+  restore the user starts calls `ensureAuthorized()` first: the same silent request, then the
+  prompting one only if needed. A Drive 401 drops the token and retries once. Failures never sign
+  the user out. The authorization becomes an HTTP client through `extension_google_sign_in_as_googleapis_auth`,
   used by `googleapis` `DriveApi`. The Web client ID is `kGoogleServerClientId` in
   `features/backup/data/drive_config.dart` (not a secret). While it is empty, sign-in says "not set
   up". The Android OAuth client is bound to package `com.hisab.app` + the signing key's SHA-1.
@@ -382,19 +390,21 @@ all-or-nothing restore stay. No password/encryption on the file (owner's choice)
   (`NotificationCoordinator.resync`). "Undo restore" restores the newest safety copy (without
   making a new one) and drops it.
 - **Auto backup:** no WorkManager. On app start and on resume (`HisabApp._onForeground`),
-  `BackupController.autoBackupIfDue()` runs in the background when the silent sign-in works and
+  `BackupController.autoBackupIfDue()` runs in the background for a remembered account when
   `BackupSchedule.isDue` (pure, `domain/`) says so: there is user data, the fingerprint (rows +
   `MAX(updated_at)` per table) changed since the last success, that success is ≥ 24 h old, and no
-  attempt failed in the last hour. Failures are silent: recorded in LocalPrefs and shown on the
+  attempt failed in the last hour. That is decided on the device, so Google is contacted only when a
+  backup is due, and then without UI (no permission → `needsPermission`, "tap Back up now once").
+  Failures are silent: recorded in LocalPrefs and shown on the
   Backup screen ("Last backup failed: No internet"). After an upload, the app's backups beyond the
   newest **10** are deleted. One backup/restore at a time (`busy`).
-- **Per-device state in LocalPrefs** (never in a backup): last success, fingerprint, last error,
-  folder ID, the restore-offer flag.
+- **Per-device state in LocalPrefs** (never in a backup): account email, last success,
+  fingerprint, last error, folder ID, the restore-offer flag.
 - **Fresh install:** while there are no transactions, people, loan entries or budgets (seeded
   categories/accounts do not count), Home shows a dismissible "আগের ডেটা Drive-এ আছে?" card. Once
   answered, or once data exists, it never shows again on that install.
 - **Errors:** `BackupException` joins the sealed `AppException`; codes in `BackupError`
-  (`notConfigured`, `notSignedIn`, `signInCancelled`, `signInFailed`, `network`, `driveQuota`,
+  (`notConfigured`, `notSignedIn`, `needsPermission`, `signInCancelled`, `signInFailed`, `network`, `driveQuota`,
   `driveError`, `corruptFile`, `checksumMismatch`, `unknownFormat`, `tooNew`, `tooOld`,
   `invalidData`, `busy`, `noSafetyBackup`), each with bn + en text.
 - **Permissions:** `INTERNET` added to the main manifest (Flutter adds it only to debug). Nothing

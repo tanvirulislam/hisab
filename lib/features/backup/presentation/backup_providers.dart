@@ -122,6 +122,8 @@ class BackupController extends _$BackupController {
 
   @override
   BackupStatus build() {
+    final account = _prefs.getString(LocalPrefKeys.backupAccount);
+    _account.remember(account);
     final success = int.tryParse(_prefs.getString(LocalPrefKeys.backupLastSuccess) ?? '');
     String? code;
     DateTime? at;
@@ -143,12 +145,11 @@ class BackupController extends _$BackupController {
     );
   }
 
-  /// Silent sign-in and the safety-copy check. Safe to call often.
+  /// The safety-copy check. Safe to call often. No sign-in: the account is
+  /// known from the device, and Google is asked only when a backup runs.
   Future<void> start() => _started ??= _start();
 
   Future<void> _start() async {
-    final wasSignedIn = _prefs.getString(LocalPrefKeys.backupSignedIn) == '1';
-    final email = wasSignedIn ? await _account.signInSilently() : null;
     bool hasSafety;
     try {
       hasSafety = await _safety.hasAny();
@@ -156,7 +157,7 @@ class BackupController extends _$BackupController {
       hasSafety = false;
     }
     if (!ref.mounted) return;
-    state = state.copyWith(checked: true, email: () => email, hasSafety: hasSafety);
+    state = state.copyWith(checked: true, hasSafety: hasSafety);
   }
 
   Future<T> _exclusive<T>(BackupBusy kind, Future<T> Function() body) async {
@@ -170,25 +171,41 @@ class BackupController extends _$BackupController {
   }
 
   Future<void> signIn() => _exclusive(BackupBusy.signingIn, () async {
-    final email = await _account.signIn();
-    await _prefs.setString(LocalPrefKeys.backupSignedIn, '1');
-    state = state.copyWith(checked: true, email: () => email);
+    await _setAccount(await _account.signIn());
   });
 
   Future<void> signOut() async {
     await _account.signOut();
-    await _prefs.setString(LocalPrefKeys.backupSignedIn, '');
+    await _prefs.setString(LocalPrefKeys.backupAccount, '');
     await _prefs.setString(LocalPrefKeys.backupFolderId, '');
     state = state.copyWith(email: () => null);
   }
 
   // ------------------------------------------------------------- backup
 
+  /// Google's screens may show here and in [listRemote], and nowhere else:
+  /// the user asked for a backup or restore.
+  Future<void> _authorize() async => _setAccount(await _account.ensureAuthorized());
+
+  Future<void> _setAccount(String email) async {
+    if (email != _prefs.getString(LocalPrefKeys.backupAccount)) {
+      await _prefs.setString(LocalPrefKeys.backupAccount, email);
+      // Another account has another "Hisab Backup" folder.
+      await _prefs.setString(LocalPrefKeys.backupFolderId, '');
+    }
+    if (ref.mounted) state = state.copyWith(checked: true, email: () => email);
+  }
+
   /// "Back up now". Throws [BackupException]; the failure is also recorded.
-  Future<void> backupNow() => _exclusive(BackupBusy.backingUp, _upload);
+  Future<void> backupNow() => _exclusive(BackupBusy.backingUp, () async {
+    await _authorize();
+    await _upload();
+  });
 
   /// Runs the automatic backup if it is due (D22). Never throws, never shows
-  /// UI: a failure is recorded for the Backup screen.
+  /// UI (not even Google's): a failure is recorded for the Backup screen.
+  /// Whether it is due is decided from the device alone, so Google is not
+  /// contacted at all on most app starts.
   Future<void> autoBackupIfDue() async {
     try {
       await start();
@@ -236,22 +253,16 @@ class BackupController extends _$BackupController {
     final code = e is BackupException ? e.code : BackupError.driveError;
     final at = _now();
     await _prefs.setString(LocalPrefKeys.backupLastError, jsonEncode({'code': code, 'at': at.millisecondsSinceEpoch}));
-    if (code == BackupError.notSignedIn) {
-      await _account.signOut();
-      await _prefs.setString(LocalPrefKeys.backupSignedIn, '');
-    }
-    if (ref.mounted) {
-      state = state.copyWith(
-        lastErrorCode: () => code,
-        lastErrorAt: () => at,
-        email: code == BackupError.notSignedIn ? () => null : null,
-      );
-    }
+    // Stay signed in: the next backup the user starts asks Google again.
+    if (ref.mounted) state = state.copyWith(lastErrorCode: () => code, lastErrorAt: () => at);
   }
 
   // ------------------------------------------------------------ restore
 
-  Future<List<RemoteBackup>> listRemote() => _store.list();
+  Future<List<RemoteBackup>> listRemote() async {
+    await _authorize();
+    return _store.list();
+  }
 
   /// Downloads and validates a Drive backup. Nothing is changed yet.
   Future<PreparedRestore> prepare(String id) async {

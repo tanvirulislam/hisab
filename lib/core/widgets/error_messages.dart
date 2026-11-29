@@ -55,6 +55,7 @@ String errorMessage(AppLocalizations l, Object error) {
     LoanError.noteTooLong => l.errDescriptionTooLong,
     BackupError.notConfigured => l.errBackupNotConfigured,
     BackupError.notSignedIn => l.errBackupNotSignedIn,
+    BackupError.needsPermission => l.errBackupNeedsPermission,
     BackupError.signInCancelled => l.errBackupSignInCancelled,
     BackupError.signInFailed => l.errBackupSignInFailed,
     BackupError.network => l.errBackupNetwork,
