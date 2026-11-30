@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/utils/local_date.dart';
 import '../../../core/utils/money.dart';
 import '../../transactions/domain/ledger_entry.dart';
@@ -47,8 +49,28 @@ class ParseContext {
   final CategoryLexicon lexicon;
 }
 
-/// Turns recognised speech into proposals (D12). The rule-based parser is
-/// the MVP; an AI parser can replace it by implementing this interface.
+/// Turns recognised speech into proposals (D12). The rule-based parser
+/// answers at once; the AI parser (D26) needs the network.
 abstract interface class TransactionTextParser {
-  List<ParsedProposal> parse(String text, ParseContext context);
+  FutureOr<List<ParsedProposal>> parse(String text, ParseContext context);
+}
+
+/// Proposals, and whether [fallback] had to stand in for [primary] (D26).
+typedef ParseOutcome = ({List<ParsedProposal> proposals, bool usedFallback});
+
+/// Runs [primary]; if it fails for any reason (offline, quota, bad answer),
+/// [fallback] parses the sentence instead, so voice entry never dead-ends.
+Future<ParseOutcome> parseWithFallback(
+  TransactionTextParser primary,
+  TransactionTextParser fallback,
+  String text,
+  ParseContext context, {
+  void Function(Object error)? onError,
+}) async {
+  try {
+    return (proposals: await primary.parse(text, context), usedFallback: false);
+  } on Object catch (e) {
+    onError?.call(e);
+    return (proposals: await fallback.parse(text, context), usedFallback: true);
+  }
 }

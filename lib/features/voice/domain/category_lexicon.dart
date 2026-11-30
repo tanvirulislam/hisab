@@ -29,10 +29,13 @@ class LexiconEntry {
 /// category list so archived categories are never proposed and user
 /// categories are found by name.
 class CategoryLexicon {
-  CategoryLexicon._(this.entries, this._fallback);
+  CategoryLexicon._(this.entries, this._fallback, this.categories);
 
   final List<LexiconEntry> entries;
   final Map<CategoryType, String?> _fallback;
+
+  /// The categories a proposal may use: active, with an active parent.
+  final List<Category> categories;
 
   static const int strong = 3;
   static const int weak = 1;
@@ -77,9 +80,16 @@ class CategoryLexicon {
         active.where((c) => c.systemKey == key).firstOrNull?.id ??
         active.where((c) => c.type == type && !c.isSubcategory).firstOrNull?.id;
 
-    return CategoryLexicon._(entries, {
-      CategoryType.expense: fallback(SystemCategoryKeys.otherExpense, CategoryType.expense),
-      CategoryType.income: fallback(SystemCategoryKeys.otherIncome, CategoryType.income),
-    });
+    return CategoryLexicon._(
+      entries,
+      {
+        CategoryType.expense: fallback(SystemCategoryKeys.otherExpense, CategoryType.expense),
+        CategoryType.income: fallback(SystemCategoryKeys.otherIncome, CategoryType.income),
+      },
+      [
+        for (final c in active)
+          if (c.parentId == null || byId.containsKey(c.parentId)) c,
+      ],
+    );
   }
 }

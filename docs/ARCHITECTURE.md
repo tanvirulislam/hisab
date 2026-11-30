@@ -458,6 +458,27 @@ all-or-nothing restore stay. No password/encryption on the file (owner's choice)
   two or more chips there is also a "Clear" button. Search text is not a chip: it is already
   visible in the search bar.
 
+### D26 — Optional AI voice parsing with Gemini (2026-11-30, owner request)
+
+- Off by default (Settings → Voice entry → "Understand with AI"; LocalPrefs `voice_ai`, per device,
+  not in backups). Speech-to-text is unchanged (device recognizer); only the text-to-transaction step
+  changes.
+- `AiTransactionParser` implements D12's `TransactionTextParser` (now `FutureOr`). Any failure
+  (offline, quota, 15 s timeout, unusable JSON, no config file) falls back to `RuleBasedBnEnParser`,
+  and the confirmation screen says so.
+- Provider: Firebase AI Logic, Gemini Developer API, `gemini-3.8-flash`, Firebase project `hisab-ai`
+  on the **Spark (no-cost) plan**. Never link billing: that turns usage into paid usage.
+- Sent: the sentence, today's date, category names under short keys. Not sent: balances, accounts,
+  past entries, database IDs. On the free tier Google may use the text and reviewers may read it; the
+  setting says so.
+- The answer is untrusted: amounts, dates, category and type are checked, and nothing is saved
+  without the confirmation screen. Lending, repayments, transfers and savings are left out (D16, D17).
+- App Check is enforced. The app is sideloaded, so it uses the **debug provider**: each install logs a
+  token that must be added under App Check → Manage debug tokens.
+- `android/app/google-services.json` is not in git (the repo is public). Without it the app builds,
+  and voice entry uses the rules.
+- This replaces "AI APIs" under out of scope, and "no network use" (R15) apart from D22 and this.
+
 ---
 
 ## 3. Architecture Proposal

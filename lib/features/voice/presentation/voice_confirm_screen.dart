@@ -25,6 +25,7 @@ import '../../transactions/presentation/transaction_providers.dart';
 import '../../transactions/presentation/widgets/entry_pickers.dart';
 import '../../workspaces/domain/workspace.dart';
 import '../../workspaces/presentation/workspace_providers.dart';
+import '../domain/rule_based_parser.dart';
 import '../domain/transaction_text_parser.dart';
 import 'voice_providers.dart';
 
@@ -84,6 +85,9 @@ class _VoiceConfirmScreenState extends ConsumerState<VoiceConfirmScreen> {
 
   /// Workspace the items were parsed for; categories differ per workspace.
   String? _parsedFor;
+
+  /// AI was on but did not answer, so the rule-based parser did (D26).
+  bool _aiFailed = false;
   bool _showErrors = false;
 
   @override
@@ -94,14 +98,22 @@ class _VoiceConfirmScreenState extends ConsumerState<VoiceConfirmScreen> {
     super.dispose();
   }
 
-  void _parse(String workspaceId) {
+  /// Called from build; the state changes only after the first `await`.
+  Future<void> _parse(String workspaceId) async {
     final lexicon = ref.read(voiceLexiconProvider(workspaceId)).value;
     if (lexicon == null) return;
-    final proposals = ref.read(transactionTextParserProvider).parse(
-          widget.text,
-          ParseContext(today: ref.read(clockProvider).today(), lexicon: lexicon),
-        );
-    // The fields still hold the old controllers until this frame is built.
+    _parsedFor = workspaceId;
+    final parser = ref.read(transactionTextParserProvider);
+    final context = ParseContext(today: ref.read(clockProvider).today(), lexicon: lexicon);
+    final outcome = await parseWithFallback(
+      parser,
+      const RuleBasedBnEnParser(),
+      widget.text,
+      context,
+      onError: (e) => debugPrint('AI parsing failed: $e'),
+    );
+    if (!mounted || _parsedFor != workspaceId) return;
+    // The fields still hold the old controllers until the next frame is built.
     final old = _items;
     if (old != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -110,8 +122,10 @@ class _VoiceConfirmScreenState extends ConsumerState<VoiceConfirmScreen> {
         }
       });
     }
-    _items = [for (final p in proposals) _Item(p)];
-    _parsedFor = workspaceId;
+    setState(() {
+      _items = [for (final p in outcome.proposals) _Item(p)];
+      _aiFailed = outcome.usedFallback;
+    });
   }
 
   Future<void> _save() async {
@@ -175,6 +189,14 @@ class _VoiceConfirmScreenState extends ConsumerState<VoiceConfirmScreen> {
               subtitle: Text(widget.text),
             ),
           ),
+          if (_aiFailed)
+            Card(
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              child: ListTile(
+                leading: const Icon(Icons.cloud_off_outlined),
+                title: Text(l.voiceAiFailed),
+              ),
+            ),
           _AccountPicker(
             workspaceId: wsId,
             selectedId: _accountId,

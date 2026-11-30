@@ -3,6 +3,9 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  firebase_app_check
+  firebase_auth
+  firebase_core
   flutter_timezone
   speech_to_text_windows
 )

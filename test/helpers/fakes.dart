@@ -10,6 +10,7 @@ import 'package:hisab/features/backup/domain/backup_file.dart';
 import 'package:hisab/features/backup/domain/backup_schedule.dart';
 import 'package:hisab/features/backup/domain/backup_summary.dart';
 import 'package:hisab/features/voice/data/speech_input.dart';
+import 'package:hisab/features/voice/domain/ai_transaction_parser.dart';
 import 'package:http/http.dart' as http;
 
 typedef Notice = ({int id, String channel, String title, String body, String? payload, DateTime? at});
@@ -88,6 +89,26 @@ class ScriptedSpeech implements SpeechInput {
 
   @override
   Future<void> cancel() async {}
+}
+
+/// Answers with a fixed JSON string, or fails like an offline phone.
+class ScriptedAiModel implements AiTextModel {
+  ScriptedAiModel({this.answer = '{"items": []}', this.error});
+
+  String answer;
+  Object? error;
+  final List<({String instructions, String input, Map<String, Object?> schema})> calls = [];
+
+  @override
+  Future<String> generateJson({
+    required String instructions,
+    required String input,
+    required Map<String, Object?> schema,
+  }) async {
+    calls.add((instructions: instructions, input: input, schema: schema));
+    if (error != null) throw error!;
+    return answer;
+  }
 }
 
 /// A Google account that signs in without any platform UI.

@@ -4,7 +4,7 @@ Read this first. Open other files only for the part you are changing. **Keep thi
 when a task changes status, a decision or a gotcha, update the relevant line in the same commit.
 
 ## What it is
-- Offline Flutter **Android-only** expense manager for one person (BDT ৳, Bangla + English).
+- Offline-first Flutter **Android-only** expense manager for one person (BDT ৳, Bangla + English).
 - App ID `com.hisab.app`. Repo `github.com/tanvirulislam/hisab`, branch `main`.
 - Flutter 3.47.9 / Dart 3.13.7.
 - Stack: Riverpod 3.5 (+ generator), Freezed 4, Drift 2.35 (`drift_flutter`, background isolate),
@@ -34,6 +34,10 @@ when a task changes status, a decision or a gotcha, update the relevant line in 
     for budgeted categories in a month view; Home's budget area is only the totals card, 2026-11-29.
   - D25 History shows each active filter as a removable chip under the search bar (a Reports
     "View transactions" filter used to hide entries silently), 2026-11-29.
+  - D26 optional AI voice parsing (Gemini via Firebase AI Logic, off by default, rule parser as
+    fallback), 2026-11-30. **On branch `feature/ai-voice`, not merged. Debug build put on the phone 2026-11-30; no AI call verified yet.**
+    Before merging: register the phone's App Check debug token, try Bangla sentences, and update the
+    privacy policy on `gh-pages` (voice text and category names now go to Google).
 - **Phase 5 (only when the owner asks):**
   - **Merged to `main` (2026-11-27), not yet checked on a device:** Google Drive
     backup/restore (D22). Brief: `docs/plans/drive-backup.md`. Code: `lib/features/backup/`.
@@ -49,7 +53,7 @@ when a task changes status, a decision or a gotcha, update the relevant line in 
 
 ## Where to look (don't read whole files)
 - `docs/memory/`: Claude's working notes (status, how the owner wants work done). They used to live outside the repo.
-- `docs/ARCHITECTURE.md`: decisions **D1–D25** in §2.
+- `docs/ARCHITECTURE.md`: decisions **D1–D26** in §2.
   - Folder layout: §3.2. DB/ER: §4. Rule→enforcement map: §5. Navigation: §7. Tasks per phase: §8.
   - Phase notes: §11 (P2), §12 (P3), §13 (P4). Grep `### D` or `^## ` to jump.
 - `hisab_prd.md` (untracked, 1500 lines, original spec): grep `^# ` for sections.
@@ -118,12 +122,19 @@ when a task changes status, a decision or a gotcha, update the relevant line in 
     screens show stale data.
   - Widget tests get `FakeGoogleAccount`/`FakeBackupStore`/temp safety folder from `pumpHisab`.
     The Backup screen's list is lazy: on a short screen, `scrollUntilVisible` before tapping.
+- **AI voice (D26)**:
+  - Needs `android/app/google-services.json` (gitignored; Firebase console → `hisab-ai` → project
+    settings). A fresh clone builds without it, and voice entry then uses the rule parser.
+  - App Check uses the debug provider. After a fresh install or data clear, find the token with
+    `adb logcat | grep -i "debug secret"` and add it in the console, or AI calls fail (falls back).
+  - Keep the project on Spark: linking billing makes Gemini usage paid.
+  - Tests get `ScriptedAiModel` from `pumpHisab`; no test touches Firebase.
 - Every user-facing string goes in **both** `lib/l10n/app_bn.arb` and `app_en.arb`.
 
 ## Commands
 ```
 dart run build_runner build -d && flutter gen-l10n   # codegen
-flutter analyze && flutter test                       # must be clean / all pass (284; 1 owner-data test skips off this machine)
+flutter analyze && flutter test                       # must be clean / all pass (291; 1 owner-data test skips off this machine)
 flutter run                                           # phone over adb; slow Gradle → run in background
 flutter build apk --release                           # only when the owner asks
 ```

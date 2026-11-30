@@ -17,6 +17,10 @@ abstract final class LocalPrefKeys {
   /// Last speech language chosen on the voice screen ('bn' / 'en').
   static const String voiceLanguage = 'voice_language';
 
+  /// '1' when voice sentences are understood by AI (D26). Per device and off
+  /// by default: turning it on sends text to Google.
+  static const String voiceAi = 'voice_ai';
+
   // Drive backup (D22). Per-device state, never part of a backup.
   /// Epoch millis of the last successful backup.
   static const String backupLastSuccess = 'backup_last_success';
@@ -41,6 +45,7 @@ abstract final class LocalPrefKeys {
     lastAccountId,
     budgetAlertLevels,
     voiceLanguage,
+    voiceAi,
     backupLastSuccess,
     backupFingerprint,
     backupLastError,

@@ -4,6 +4,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// google-services.json is not in git. Without it the app still builds and runs;
+// voice entry then uses the rule-based parser only (D26).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.hisab.app"
     // flutter_local_notifications and androidx.core 1.19 need API 37 to compile.

@@ -11,6 +11,7 @@ import 'package:hisab/features/backup/data/google_account.dart';
 import 'package:hisab/features/backup/data/safety_backups.dart';
 import 'package:hisab/features/backup/presentation/backup_providers.dart';
 import 'package:hisab/features/voice/data/speech_input.dart';
+import 'package:hisab/features/voice/domain/ai_transaction_parser.dart';
 import 'package:hisab/features/voice/presentation/voice_providers.dart';
 import 'package:toastification/toastification.dart';
 
@@ -29,6 +30,7 @@ Future<AppDatabase> pumpHisab(
   String? language,
   RecordingNotifications? notifications,
   SpeechInput? speech,
+  AiTextModel? ai,
   LocalPrefs? prefs,
   GoogleAccount? google,
   BackupStore? backupStore,
@@ -57,6 +59,7 @@ Future<AppDatabase> pumpHisab(
       safetyBackupsProvider.overrideWithValue(safety ?? tempSafetyBackups()),
       notificationServiceProvider.overrideWithValue(notifications ?? RecordingNotifications()),
       speechInputProvider.overrideWithValue(speech ?? ScriptedSpeech()),
+      aiTextModelProvider.overrideWithValue(ai ?? ScriptedAiModel()),
     ],
     retry: (_, _) => null,
     child: const HisabApp(),

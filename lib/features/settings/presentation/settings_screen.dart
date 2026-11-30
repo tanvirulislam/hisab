@@ -8,6 +8,7 @@ import '../../../core/utils/week_start.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/l10n.dart';
+import '../../voice/presentation/voice_providers.dart';
 import '../domain/app_settings.dart';
 import 'app_formats.dart';
 import 'settings_providers.dart';
@@ -96,6 +97,14 @@ class SettingsScreen extends ConsumerWidget {
                 selected: {settings.theme},
                 onSelectionChanged: (s) => repo.setTheme(s.first),
               ),
+            ),
+            const Divider(),
+            _SectionHeader(l10n.voiceTitle),
+            SwitchListTile(
+              value: ref.watch(voiceAiEnabledProvider),
+              onChanged: ref.read(voiceAiEnabledProvider.notifier).set,
+              title: Text(l10n.settingsVoiceAi),
+              subtitle: Text(l10n.settingsVoiceAiHint),
             ),
             const Divider(),
             _SectionHeader(l10n.settingsNotifications),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hisab/app/shell.dart';
 import 'package:hisab/core/database/app_database.dart';
+import 'package:hisab/core/services/local_prefs.dart';
 import 'package:hisab/features/budgets/presentation/widgets/budget_widgets.dart';
 import 'package:hisab/features/notifications/domain/notification_plan.dart';
 import 'package:hisab/features/voice/data/speech_input.dart';
@@ -126,6 +127,61 @@ void main() {
     await settle(tester);
     final rows = await _rows(tester, db);
     expect(rows.single.amountPaisa, 5000);
+  });
+
+  testWidgets('voice: AI is off until turned on in settings, then it reads the sentence (D26)', (tester) async {
+    final ai = ScriptedAiModel(
+      answer: '{"items": [{"type": "expense", "amount": 1500, "category": "c1", '
+          '"date": "2026-11-21", "note": "বাজার", "source": "বাজার দেড় হাজার", "sure": true}]}',
+    );
+    final db = await pumpHisab(tester, logicalSize: tall, ai: ai);
+
+    Future<void> say(String sentence) async {
+      await tester.tap(find.byType(AppNavItem).at(0));
+      await settle(tester);
+      await tester.tap(find.text('ভয়েস'));
+      await settle(tester);
+      await tester.enterText(find.byKey(const ValueKey('voice-text')), sentence);
+      await tester.pump();
+      await tester.tap(find.text('পরবর্তী'));
+      await settle(tester);
+    }
+
+    await say('রিকশা ৫০ টাকা');
+    expect(ai.calls, isEmpty, reason: 'nothing is sent while the setting is off');
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await tester.tap(find.byType(CloseButton)); // the voice screen is a full-screen dialog
+    await settle(tester);
+
+    await _openMore(tester, 'সেটিংস');
+    await scrollTo(tester, find.text('AI দিয়ে বোঝা'));
+    await tester.tap(find.text('AI দিয়ে বোঝা'));
+    await settle(tester);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+
+    await say('বাজার দেড় হাজার');
+    expect(ai.calls, hasLength(1));
+    expect(find.textContaining('AI-এর সাথে যোগাযোগ'), findsNothing);
+    await tester.tap(find.text('১টি সংরক্ষণ করুন'));
+    await settle(tester);
+    expect((await _rows(tester, db)).single.amountPaisa, 150000);
+  });
+
+  testWidgets('voice: if AI cannot be reached the rules read it and say so (D26)', (tester) async {
+    final ai = ScriptedAiModel(error: Exception('offline'));
+    final prefs = InMemoryLocalPrefs({LocalPrefKeys.voiceAi: '1'});
+    await pumpHisab(tester, logicalSize: tall, ai: ai, prefs: prefs);
+    await tester.tap(find.text('ভয়েস'));
+    await settle(tester);
+    await tester.enterText(find.byKey(const ValueKey('voice-text')), 'রিকশা ৫০ টাকা');
+    await tester.pump();
+    await tester.tap(find.text('পরবর্তী'));
+    await settle(tester);
+    expect(ai.calls, hasLength(1));
+    expect(find.textContaining('AI-এর সাথে যোগাযোগ'), findsOneWidget);
+    expect(find.byKey(const ValueKey('proposal-0')), findsOneWidget);
   });
 
   testWidgets('settings: reminder needs permission and schedules two weeks (§15)', (tester) async {
