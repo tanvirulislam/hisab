@@ -35,18 +35,18 @@ when a task changes status, a decision or a gotcha, update the relevant line in 
   - D25 History shows each active filter as a removable chip under the search bar (a Reports
     "View transactions" filter used to hide entries silently), 2026-11-29.
   - D26 optional AI voice parsing (Gemini via Firebase AI Logic, off by default, rule parser as
-    fallback), 2026-11-30. **On branch `feature/ai-voice`, not merged. Debug build put on the phone 2026-11-30; no AI call verified yet.**
+    fallback), 2026-11-30. **On branch `feature/ai-voice`, not merged. Release build of this branch put on the phone 2026-12-01 (updated in place); no AI call verified yet.**
     Before merging: register the phone's App Check debug token, try Bangla sentences, and update the
     privacy policy on `gh-pages` (voice text and category names now go to Google).
 - **Phase 5 (only when the owner asks):**
-  - **Merged to `main` (2026-11-27), not yet checked on a device:** Google Drive
-    backup/restore (D22). Brief: `docs/plans/drive-backup.md`. Code: `lib/features/backup/`.
+  - **Merged to `main` (2026-11-27):** Google Drive backup/restore (D22). A debug-build backup
+    succeeded on the phone 2026-12-01; restore not yet checked on a device. Brief: `docs/plans/drive-backup.md`. Code: `lib/features/backup/`.
     Google Cloud project `hisab-516008` (clients "Hisab Android" + "Hisab Web", scope `drive.file`),
     consent screen **In production** 2026-11-27 (no verification needed: no logo, non-sensitive
     scope). Home page + privacy policy live on GitHub Pages from branch `gh-pages`:
     `https://tanvirulislam.github.io/hisab/` and `/privacy.html`. Change the app's data use →
     update that policy. The release build compiles with R8 and needs no
-    extra keep rules so far (sign-in in release not yet tried on a phone).
+    extra keep rules so far (backup/sign-in in the release build not yet confirmed on a phone).
   - PIN/biometric lock, integration tests for the §25 workflows, performance pass.
   - Real release signing (currently debug-key signed), APK + AAB.
 - **Ideas / PRD not yet built:** PRD §17 security, §29 future roadmap (§16 backup is covered by D22).
